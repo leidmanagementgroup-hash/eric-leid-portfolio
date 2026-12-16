@@ -1,0 +1,402 @@
+@import "tailwindcss";
+
+@theme {
+  --color-void: #000000;
+  --color-obsidian: #080808;
+  --color-crimson: #dc143c;
+  --color-signal: #ff0033;
+  --color-blood: #600010;
+  --color-bone: #f5f5f5;
+  --color-ash: #999999;
+
+  --font-sans: "Archivo Variable", "Helvetica Neue", Arial, sans-serif;
+
+  --ease-cinema: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --gutter: clamp(1.25rem, 4vw, 3.5rem);
+    --header-h: clamp(4.5rem, 9vw, 6rem);
+  }
+
+  html {
+    background: var(--color-void);
+    scroll-behavior: smooth;
+    scroll-padding-top: var(--header-h);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-void);
+    color: var(--color-bone);
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background: var(--color-crimson);
+    color: var(--color-bone);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-signal);
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+}
+
+@layer components {
+  .wrap {
+    width: 100%;
+    max-width: 1440px;
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+
+  /* Display type: Archivo at its widest, used as the brand voice. */
+  .type-display {
+    font-stretch: 125%;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 0.84;
+  }
+
+  .type-heading {
+    font-stretch: 112%;
+    font-weight: 720;
+    letter-spacing: -0.03em;
+    line-height: 0.95;
+    font-size: clamp(2.6rem, 6.4vw, 6rem);
+    text-wrap: balance;
+  }
+
+  .type-lede {
+    text-wrap: pretty;
+    font-size: clamp(1.125rem, 1.6vw, 1.35rem);
+    line-height: 1.55;
+    color: var(--color-ash);
+    max-width: 52ch;
+  }
+
+  /* Hairline that brightens toward its middle, like a lit edge. */
+  .edge-light {
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(220, 20, 60, 0.15) 20%,
+      rgba(255, 0, 51, 0.7) 50%,
+      rgba(220, 20, 60, 0.15) 80%,
+      transparent
+    );
+  }
+
+  .btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    height: 3.5rem;
+    padding-inline: 1.6rem;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 1rem;
+    letter-spacing: -0.005em;
+    white-space: nowrap;
+    isolation: isolate;
+    overflow: hidden;
+    transition:
+      box-shadow 0.5s var(--ease-cinema),
+      background-color 0.4s var(--ease-cinema),
+      color 0.4s var(--ease-cinema),
+      border-color 0.4s var(--ease-cinema);
+  }
+
+  /* A light band sweeps across the button on hover/focus. */
+  .btn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      100deg,
+      transparent 30%,
+      rgba(255, 255, 255, 0.28) 50%,
+      transparent 70%
+    );
+    transform: translateX(-120%);
+    transition: transform 0.8s var(--ease-cinema);
+  }
+
+  .btn:hover::after,
+  .btn:focus-visible::after {
+    transform: translateX(120%);
+  }
+
+  .btn-primary {
+    background: var(--color-crimson);
+    color: var(--color-bone);
+    box-shadow:
+      0 0 0 1px rgba(255, 0, 51, 0.5),
+      0 10px 40px -12px rgba(220, 20, 60, 0.8);
+  }
+
+  .btn-primary:hover,
+  .btn-primary:focus-visible {
+    background: var(--color-signal);
+    box-shadow:
+      0 0 0 1px rgba(255, 0, 51, 0.9),
+      0 14px 60px -10px rgba(255, 0, 51, 0.95),
+      0 0 90px -20px rgba(255, 0, 51, 0.8);
+  }
+
+  .btn-ghost {
+    color: var(--color-bone);
+    border: 1px solid rgba(245, 245, 245, 0.22);
+    background: rgba(8, 8, 8, 0.5);
+    backdrop-filter: blur(10px);
+  }
+
+  .btn-ghost:hover,
+  .btn-ghost:focus-visible {
+    border-color: var(--color-signal);
+    box-shadow:
+      inset 0 0 24px -8px rgba(255, 0, 51, 0.6),
+      0 0 40px -16px rgba(255, 0, 51, 0.8);
+  }
+
+  .btn-icon {
+    width: 1.1rem;
+    height: 1.1rem;
+    transition: transform 0.5s var(--ease-cinema);
+  }
+
+  .btn:hover .btn-icon,
+  .btn:focus-visible .btn-icon {
+    transform: translate(3px, -3px);
+  }
+
+  /* Text link with a crimson underline that draws in. */
+  .link-line {
+    background-image: linear-gradient(var(--color-signal), var(--color-signal));
+    background-size: 0% 1px;
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    transition:
+      background-size 0.6s var(--ease-cinema),
+      color 0.3s ease;
+    padding-bottom: 2px;
+  }
+
+  .link-line:hover,
+  .link-line:focus-visible {
+    background-size: 100% 1px;
+    color: var(--color-bone);
+  }
+
+  .grain::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.06;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+}
+
+/* Page transitions (View Transitions API, progressive enhancement). */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: vt-out 0.45s var(--ease-cinema) both;
+  }
+  ::view-transition-new(root) {
+    animation: vt-in 0.7s var(--ease-cinema) both;
+  }
+  ::view-transition-group(*) {
+    animation-duration: 0.7s;
+    animation-timing-function: var(--ease-cinema);
+  }
+}
+
+@keyframes vt-out {
+  to {
+    opacity: 0;
+    filter: blur(6px);
+    transform: scale(0.985);
+  }
+}
+
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+  }
+}
+
+@keyframes pulse-travel {
+  0% {
+    left: 0%;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes wave-bar {
+  0%,
+  100% {
+    transform: scaleY(0.25);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+/* Hero choreography: the plate stays dark until the laser lands on it (~0.9 s). */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-plate {
+    animation: plate-ignite 0.9s 0.75s var(--ease-cinema) both;
+  }
+  .scroll-cue {
+    animation: scroll-cue 2.4s var(--ease-cinema) infinite;
+  }
+  .hero-name {
+    animation: name-arm 0.01s linear both;
+  }
+}
+
+@keyframes name-arm {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes plate-ignite {
+  from {
+    opacity: 0.25;
+    filter: brightness(0.35) saturate(0.4);
+    scale: 0.92;
+  }
+  45% {
+    filter: brightness(1.6) saturate(1.2);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+    scale: 1;
+  }
+}
+
+@keyframes scroll-cue {
+  0% {
+    transform: translateY(-100%);
+  }
+  60%,
+  100% {
+    transform: translateY(200%);
+  }
+}
+
+/* Printing: only the online CV is meant for paper. Strip the site chrome and
+   effects, and turn the dark theme into black text on white. */
+@media print {
+  @page {
+    margin: 14mm 16mm;
+  }
+
+  :root {
+    color-scheme: light;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+
+  .sm-scope,
+  footer,
+  canvas,
+  [data-print-hide],
+  .cv-actions {
+    display: none !important;
+  }
+
+  .cv {
+    max-width: none;
+    padding: 0 !important;
+  }
+
+  .cv,
+  .cv * {
+    color: #111 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    border-color: #d4d4d4 !important;
+    transition: none !important;
+  }
+
+  .cv h2 {
+    color: #9b0e2a !important;
+  }
+
+  .cv .type-display {
+    font-size: 34pt !important;
+    line-height: 1;
+  }
+
+  .cv a {
+    text-decoration: none;
+  }
+
+  .cv-block,
+  .cv-avoid {
+    break-inside: avoid;
+  }
+
+  .cv-block {
+    padding-block: 10pt !important;
+  }
+}
