@@ -1,4 +1,4 @@
-import { copyFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
@@ -28,14 +28,23 @@ const contentSecurityPolicy = (): Plugin => ({
     html.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`),
 })
 
-// GitHub Pages serves a project site from /<repo>/ and answers unknown paths
-// with 404.html. Copying the app there lets a direct link to a case study
-// (/eric-leid-portfolio/progetti/leid-ai) load the app, which then routes it.
-const spaFallback = (): Plugin => ({
-  name: 'spa-404-fallback',
+// GitHub Pages is a static host. Every app route gets its own copy of index.html
+// (dist/curriculum/index.html, dist/progetti/<slug>/index.html), so a direct link
+// answers 200 and loads the app, which then routes it. Any other path falls back
+// to 404.html, the same app, which shows the "not found" page.
+const staticRoutes = (): Plugin => ({
+  name: 'static-routes',
   apply: 'build',
   closeBundle() {
-    copyFileSync(path.resolve(import.meta.dirname, 'dist/index.html'), path.resolve(import.meta.dirname, 'dist/404.html'))
+    const root = import.meta.dirname
+    const index = path.resolve(root, 'dist/index.html')
+    const projects = readFileSync(path.resolve(root, 'src/data/projects.ts'), 'utf8')
+    const slugs = [...projects.matchAll(/^\s{4}slug: '([a-z0-9-]+)'/gm)].map(match => match[1])
+    for (const route of ['curriculum', ...slugs.map(slug => `progetti/${slug}`)]) {
+      mkdirSync(path.resolve(root, 'dist', route), { recursive: true })
+      copyFileSync(index, path.resolve(root, 'dist', route, 'index.html'))
+    }
+    copyFileSync(index, path.resolve(root, 'dist/404.html'))
   },
 })
 
@@ -46,7 +55,7 @@ const PAGES_BASE = '/eric-leid-portfolio/'
 export default defineConfig(({ command, isPreview }) => ({
   // Development stays on "/"; builds and `vite preview` use the GitHub Pages sub-path.
   base: command === 'build' || isPreview ? PAGES_BASE : '/',
-  plugins: [react(), tailwindcss(), contentSecurityPolicy(), spaFallback()],
+  plugins: [react(), tailwindcss(), contentSecurityPolicy(), staticRoutes()],
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, './src') },
   },
