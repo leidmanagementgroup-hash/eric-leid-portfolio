@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import AnimatedContent from '@/components/AnimatedContent';
 import ElectricBorder from '@/components/ElectricBorder';
@@ -12,6 +12,40 @@ import { useIsCompact, useReducedMotion, useVisualTier } from '@/lib/perf';
 
 const SPOT = 'rgba(255, 0, 51, 0.3)';
 
+// Stack geometry: cards pin just under the header (96px at most), each one 14px lower than the last.
+const STACK_TOP = 104;
+const STACK_STEP = 14;
+// Room kept under the last pinned card so its bottom edge never touches the viewport edge.
+const STACK_MARGIN = 16;
+
+/**
+ * True while every card fits the viewport once pinned. A card taller than the room
+ * left under the header would have its bottom (stack, case-study link) hidden for as
+ * long as it stays pinned, so on short screens the section falls back to the list.
+ */
+function useStackFits(container: RefObject<HTMLDivElement | null>, count: number) {
+  const [fits, setFits] = useState(true);
+  useLayoutEffect(() => {
+    const root = container.current;
+    if (!root) return undefined;
+    const measure = () => {
+      const cards = Array.from(root.querySelectorAll<HTMLElement>('[data-work-card]'));
+      const tallest = Math.max(0, ...cards.map(card => card.offsetHeight));
+      const room = window.innerHeight - STACK_TOP - (count - 1) * STACK_STEP - STACK_MARGIN;
+      setFits(tallest <= room);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    root.querySelectorAll('[data-work-card]').forEach(card => observer.observe(card));
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  });
+  return fits;
+}
+
 /**
  * Project gallery. On capable screens the cards stack as you scroll (React Bits
  * ScrollStack, native scrolling kept); on phones, weak devices and with reduced
@@ -21,7 +55,9 @@ export default function Work() {
   const tier = useVisualTier();
   const compact = useIsCompact();
   const reduced = useReducedMotion();
-  const stacked = tier === 'full' && !compact && !reduced;
+  const list = useRef<HTMLDivElement>(null);
+  const fits = useStackFits(list, projects.length);
+  const stacked = tier === 'full' && !compact && !reduced && fits;
 
   const cards = projects.map((project, index) => (
     <ProjectCard key={project.slug} project={project} index={index} total={projects.length} />
@@ -44,34 +80,36 @@ export default function Work() {
         </header>
       </div>
 
-      {stacked ? (
-        <ScrollStack
-          useWindowScroll
-          smoothScroll={false}
-          stackPosition="112px"
-          itemDistance={140}
-          itemStackDistance={22}
-          itemScale={0.035}
-          baseScale={0.9}
-          dimAmount={0.45}
-          holdDistance={120}
-          className="wrap [&>div]:!px-0"
-        >
-          {cards.map(card => (
-            <ScrollStackItem key={card.key} itemClassName="rounded-[30px]">
-              {card}
-            </ScrollStackItem>
-          ))}
-        </ScrollStack>
-      ) : (
-        <div className="wrap flex flex-col gap-6">
-          {cards.map(card => (
-            <AnimatedContent key={card.key} distance={70} duration={1.05}>
-              {card}
-            </AnimatedContent>
-          ))}
-        </div>
-      )}
+      <div ref={list}>
+        {stacked ? (
+          <ScrollStack
+            useWindowScroll
+            smoothScroll={false}
+            stackPosition={`${STACK_TOP}px`}
+            itemDistance={300}
+            itemStackDistance={STACK_STEP}
+            itemScale={0.035}
+            baseScale={0.9}
+            dimAmount={0.45}
+            holdDistance={120}
+            className="wrap [&>div]:!px-0"
+          >
+            {cards.map(card => (
+              <ScrollStackItem key={card.key} itemClassName="rounded-[30px]">
+                {card}
+              </ScrollStackItem>
+            ))}
+          </ScrollStack>
+        ) : (
+          <div className="wrap flex flex-col gap-6">
+            {cards.map(card => (
+              <AnimatedContent key={card.key} distance={70} duration={1.05}>
+                {card}
+              </AnimatedContent>
+            ))}
+          </div>
+        )}
+      </div>
     </section>
   );
 }
@@ -89,7 +127,8 @@ function ProjectCard({ project, index, total }: { project: Project; index: numbe
       spotlightColor={SPOT}
       spotlightSize={460}
       intensity={0.2}
-      className={`group relative grid overflow-hidden rounded-[30px] border bg-obsidian !p-0 ${index === 0 ? 'border-signal/35' : 'border-bone/8'} lg:h-[min(640px,calc(100svh-150px))] ${
+      data-work-card=""
+      className={`group relative grid overflow-hidden rounded-[30px] border bg-obsidian !p-0 ${index === 0 ? 'border-signal/35' : 'border-bone/8'} lg:min-h-[min(600px,calc(100svh-210px))] ${
         layout === 2 ? '' : 'lg:grid-cols-12'
       }`}
     >
@@ -97,10 +136,10 @@ function ProjectCard({ project, index, total }: { project: Project; index: numbe
         <PosterLayout project={project} index={index} total={total} />
       ) : (
         <>
-          <div className={`relative z-10 flex flex-col gap-5 p-[clamp(1.6rem,3.4vw,3.25rem)] lg:col-span-5 ${layout === 1 ? 'lg:order-2' : ''}`}>
+          <div className={`relative z-10 flex flex-col gap-4 p-[clamp(1.5rem,2.8vw,2.75rem)] lg:col-span-6 ${layout === 1 ? 'lg:order-2' : ''}`}>
             <CardText project={project} index={index} total={total} />
           </div>
-          <div className={`relative min-h-[260px] sm:min-h-[360px] lg:col-span-7 lg:min-h-0 ${layout === 1 ? 'lg:order-1' : ''}`}>
+          <div className={`relative min-h-[260px] sm:min-h-[360px] lg:col-span-6 lg:min-h-0 ${layout === 1 ? 'lg:order-1' : ''}`}>
             <CardMedia project={project} />
           </div>
         </>
@@ -117,8 +156,9 @@ function ProjectCard({ project, index, total }: { project: Project; index: numbe
       onBlur={() => setCharged(false)}
     >
     <ElectricBorder
-      color="#FF0033"
-      glowColor="#DC143C"
+      color="#DC0C26"
+      glowColor="#A80E2A"
+      coreWhiten={0.06}
       borderRadius={30}
       speed={0.6}
       chaos={0.35}
@@ -148,7 +188,7 @@ function CardText({ project, index, total, compactTitle = false }: { project: Pr
       </div>
       <h3
         className={`font-[780] leading-[0.92] tracking-[-0.035em] [font-stretch:118%] [text-wrap:balance] ${
-          compactTitle ? 'text-[clamp(2.2rem,4.6vw,4.4rem)]' : 'text-[clamp(2.2rem,4vw,3.9rem)]'
+          compactTitle ? 'text-[clamp(2.2rem,4.6vw,4.4rem)]' : 'text-[clamp(2rem,3.4vw,3.5rem)]'
         }`}
         style={{ viewTransitionName: `title-${project.slug}` }}
       >
@@ -169,7 +209,7 @@ function CardText({ project, index, total, compactTitle = false }: { project: Pr
         enableBlur={false}
         stagger={0.012}
         containerClassName="!my-0"
-        textClassName="!text-[1.02rem] !leading-[1.6] !font-normal text-bone/80 max-w-[46ch]"
+        textClassName="!text-[1.02rem] !leading-[1.6] !font-normal text-bone/80 max-w-[54ch]"
       >
         {project.summary}
       </ScrollReveal>
@@ -242,7 +282,7 @@ function PosterLayout({ project, index, total }: { project: Project; index: numb
         <CardMedia project={project} />
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden bg-[linear-gradient(90deg,#080808_0%,rgba(8,8,8,0.97)_36%,transparent_68%)] lg:block" />
       </div>
-      <div className="relative z-10 flex flex-col gap-5 p-[clamp(1.6rem,3.4vw,3.25rem)] lg:max-w-[min(52%,600px)]">
+      <div className="relative z-10 flex flex-col gap-4 p-[clamp(1.5rem,2.8vw,2.75rem)] lg:max-w-[min(52%,600px)]">
         <CardText project={project} index={index} total={total} compactTitle />
       </div>
     </>

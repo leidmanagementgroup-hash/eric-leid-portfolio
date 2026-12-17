@@ -400,3 +400,50 @@
     padding-block: 10pt !important;
   }
 }
+
+/*
+ * Section seams. Every home section after the hero opens with a hairline across
+ * the content column: crimson where the heading starts, fading into the black.
+ * Where the browser supports scroll-driven animations the line draws itself
+ * from the left as the section enters, on the compositor (no JavaScript, no
+ * layout work). Elsewhere, and with reduced motion, it is simply there.
+ */
+@layer components {
+  #main > section[id]:not(#top)::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: max(var(--gutter), calc((100% - 1440px) / 2 + var(--gutter)));
+    right: max(var(--gutter), calc((100% - 1440px) / 2 + var(--gutter)));
+    height: 1px;
+    pointer-events: none;
+    background: linear-gradient(90deg, rgb(255 0 51 / 0.9), rgb(220 20 60 / 0.45) 18%, rgb(245 245 245 / 0.1) 45%, transparent 88%);
+    transform-origin: left center;
+  }
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      /* The timeline belongs to the section: the line draws while the section's top
+         edge travels from the bottom of the window to about 60% of its height. */
+      #main > section[id]:not(#top) {
+        view-timeline: --seam block;
+      }
+      #main > section[id]:not(#top)::before {
+        animation: seam-draw linear both;
+        animation-timeline: --seam;
+        animation-range: entry 0% entry 40%;
+      }
+    }
+  }
+}
+
+@keyframes seam-draw {
+  from {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}

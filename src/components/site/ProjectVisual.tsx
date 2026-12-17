@@ -97,8 +97,11 @@ function VoiceHud() {
             }}
           />
         ))}
+        {/* Under the waveform, inside the inner ring: at the bottom edge it collided with the card caption on narrow screens. */}
+        <span className="absolute left-1/2 top-[calc(100%+min(6cqw,1.25rem))] -translate-x-1/2 whitespace-nowrap text-[0.75rem] font-medium tracking-wide text-bone/70">
+          In ascolto
+        </span>
       </div>
-      <span className="absolute bottom-[9%] text-[0.75rem] font-medium tracking-wide text-bone/70">In ascolto</span>
     </div>
   );
 }

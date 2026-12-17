@@ -28,6 +28,28 @@ const contentSecurityPolicy = (): Plugin => ({
     html.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`),
 })
 
+// The hero is set in Archivo. Without a preload the browser finds the font only
+// after the stylesheet has arrived, so the display name can swap fonts late.
+// Only the Latin subset is preloaded: the other subsets load on demand.
+const preloadDisplayFont = (): Plugin => {
+  let base = '/'
+  return {
+    name: 'preload-display-font',
+    apply: 'build',
+    configResolved(config) {
+      base = config.base
+    },
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, context) {
+        const font = Object.keys(context.bundle ?? {}).find(name => /archivo-latin-wdth-normal-[\w-]+\.woff2$/.test(name))
+        if (!font) return []
+        return [{ tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: base + font, crossorigin: '' }, injectTo: 'head' }]
+      },
+    },
+  }
+}
+
 // GitHub Pages is a static host. Every app route gets its own copy of index.html
 // (dist/curriculum/index.html, dist/progetti/<slug>/index.html), so a direct link
 // answers 200 and loads the app, which then routes it. Any other path falls back
@@ -55,7 +77,7 @@ const PAGES_BASE = '/eric-leid-portfolio/'
 export default defineConfig(({ command, isPreview }) => ({
   // Development stays on "/"; builds and `vite preview` use the GitHub Pages sub-path.
   base: command === 'build' || isPreview ? PAGES_BASE : '/',
-  plugins: [react(), tailwindcss(), contentSecurityPolicy(), staticRoutes()],
+  plugins: [react(), tailwindcss(), contentSecurityPolicy(), preloadDisplayFont(), staticRoutes()],
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, './src') },
   },

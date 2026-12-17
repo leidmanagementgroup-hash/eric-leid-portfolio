@@ -6,6 +6,8 @@ export interface ElectricBorderProps {
   children?: ReactNode;
   color?: string;
   glowColor?: string;
+  /** How far the bright core of the arc is pushed toward white, 0 to 1. Upstream uses 0.55, which turns red into pink. */
+  coreWhiten?: number;
   speed?: number;
   chaos?: number;
   spread?: number;
@@ -465,6 +467,7 @@ const ElectricBorder = ({
   children,
   color = '#7df9ff',
   glowColor,
+  coreWhiten = 0.55,
   speed = 1,
   chaos = 0.5,
   spread = 0.6,
@@ -491,7 +494,7 @@ const ElectricBorder = ({
 
   const base = parseColor(color);
   const settings: Settings = {
-    core: base.map(channel => channel + (1 - channel) * 0.55),
+    core: base.map(channel => channel + (1 - channel) * clamp(coreWhiten, 0, 1)),
     glowColor: glowColor ? parseColor(glowColor) : base,
     speed: Math.max(0, speed),
     chaos: clamp(chaos, 0, 2),

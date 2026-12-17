@@ -80,8 +80,8 @@ export default function SectionRail({ sections }: { sections: RailSection[] }) {
                 </span>
                 <span
                   aria-hidden="true"
-                  className={`block h-px transition-[width,background-color,box-shadow] duration-500 ease-cinema ${
-                    current ? 'w-8 bg-signal shadow-[0_0_10px_1px_rgba(255,0,51,0.8)]' : 'w-4 bg-bone/30 group-hover:w-6 group-hover:bg-bone/70'
+                  className={`block h-px w-8 origin-right transition-[transform,background-color,box-shadow] duration-500 ease-cinema ${
+                    current ? 'bg-signal shadow-[0_0_10px_1px_rgba(255,0,51,0.8)]' : 'scale-x-50 bg-bone/30 group-hover:scale-x-75 group-hover:bg-bone/70'
                   }`}
                 />
               </a>
